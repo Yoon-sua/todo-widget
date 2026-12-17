@@ -1,0 +1,22 @@
+# v* 태그를 올리면 맥 앱을 빌드해서 GitHub Release 에 DMG·zip 을 올린다
+#   git tag v1.0.1 && git push origin v1.0.1
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" REPO_URL="https://github.com/${{ github.repository }}" scripts/build-mac.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "dist/TodoWidget-$V.dmg" dist/TodoWidget.zip \
+            --title "TodoWidget $V" --notes-file .github/release-notes.md

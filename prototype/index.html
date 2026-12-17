@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>할 일 위젯 — 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Hi+Melody&family=Poor+Story&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #3a6186; --bg2: #89253e;
+    --glass: rgba(246, 246, 248, 0.82);
+    --line: rgba(0,0,0,0.08);
+    --text: #1d1d1f; --sub: #86868b;
+    --red: #ff3b30; --orange: #ff9500; --yellow: #c9a200; --green: #34c759; --blue: #007aff;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; color: var(--text);
+         background: linear-gradient(135deg, var(--bg1), var(--bg2)); overflow-x: hidden; }
+  button { font: inherit; cursor: pointer; }
+
+  /* 메뉴 막대 */
+  .menubar { height: 26px; background: rgba(255,255,255,0.35); backdrop-filter: blur(20px);
+             display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 14px;
+             font-size: 13px; position: relative; z-index: 10; }
+  .menubar .apple { margin-right: auto; font-weight: 600; }
+  .mb-item { background: none; border: 0; padding: 2px 8px; border-radius: 4px; display: flex; gap: 4px; align-items: center; }
+  .mb-item.on, .mb-item:hover { background: rgba(0,0,0,0.12); }
+
+  /* 바탕화면 */
+  .desktop { display: grid; grid-template-columns: auto 1fr; gap: 28px; padding: 28px; align-items: start; height: calc(100vh - 26px); box-sizing: border-box; overflow: hidden; }
+  .widgets { display: flex; flex-direction: column; gap: 16px; }
+  .widget { background: var(--glass); backdrop-filter: blur(30px); border-radius: 22px; padding: 14px 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  .widget.small { width: 170px; height: 170px; }
+  .widget.medium { width: 364px; height: 170px; }
+  .widget.large { width: 364px; height: 382px; }
+  .w-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+  .w-head .cnt { color: var(--sub); }
+  .w-head .plus { margin-left: auto; border: 0; background: var(--blue); color: #fff; width: 22px; height: 22px;
+                  border-radius: 50%; font-size: 16px; line-height: 20px; padding: 0; }
+  .row { display: flex; align-items: center; gap: 7px; font-size: 13px; min-height: 20px; transition: opacity .35s, transform .35s; }
+  .widget.small .row { font-size: 12px; }
+  .row .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.leaving { opacity: 0; transform: translateX(14px); }
+  .row.leaving .title { text-decoration: line-through; color: var(--sub); }
+  .chk { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #b0b0b5; background: none; padding: 0; flex: none; }
+  .chk:hover { border-color: var(--green); }
+  .row.leaving .chk { background: var(--green); border-color: var(--green); }
+  .badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 8px; font-variant-numeric: tabular-nums; flex: none; }
+  .b-overdue { color: var(--red); background: rgba(255,59,48,.13); }
+  .b-today { color: var(--orange); background: rgba(255,149,0,.15); }
+  .b-soon { color: var(--yellow); background: rgba(255,204,0,.18); }
+  .b-later { color: var(--sub); background: rgba(0,0,0,.06); }
+  .more { font-size: 11px; color: var(--sub); }
+  .empty { margin: auto; color: var(--sub); font-size: 13px; }
+  .w-foot { margin-top: auto; display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--sub); }
+  .w-foot .seal { color: var(--green); }
+  .w-foot .undo { margin-left: auto; border: 0; background: none; color: var(--sub); text-decoration: underline; font-size: 12px; padding: 0; }
+  .size-tabs { display: flex; gap: 6px; }
+  .size-tabs button { border: 0; border-radius: 6px; padding: 3px 10px; background: rgba(255,255,255,.3); color: #fff; font-size: 12px; }
+  .size-tabs button.on { background: #fff; color: var(--text); }
+
+  /* 캘린더 위젯 (작게) */
+  .cal { width: 170px; height: 170px; padding: 12px 12px 10px; gap: 4px; }
+  .cal-head { display: flex; align-items: baseline; gap: 5px; font-size: 13px; font-weight: 700; }
+  .cal-head .m { color: var(--red); }
+  .cal-head .sum { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--green); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; }
+  .cal-grid .wd { font-size: 8.5px; font-weight: 700; color: var(--sub); padding-bottom: 1px; }
+  .cal-grid .d { position: relative; font-size: 10px; height: 18px; line-height: 15px; border: 0; background: none;
+                 padding: 0; color: var(--text); border-radius: 50%; font-variant-numeric: tabular-nums; }
+  .cal-grid .d:hover { background: rgba(0,0,0,.07); }
+  .cal-grid .d.sun { color: var(--red); }
+  .cal-grid .d.other { visibility: hidden; }
+  .cal-grid .d.today > span:first-child { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; }
+  .cal-grid .d.sel > span:first-child { outline: 1.5px solid var(--blue); outline-offset: 0; border-radius: 50%; display: inline-block; width: 15px; }
+  .dots { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 2px; height: 3px; }
+  .dots i { width: 3px; height: 3px; border-radius: 50%; }
+  .dots .done { background: var(--green); }
+  .dots .due { background: var(--orange); }
+  .dots .over { background: var(--red); }
+  .cal-legend { margin-top: auto; display: flex; gap: 7px; font-size: 8.5px; color: var(--sub); justify-content: center; }
+  .cal-legend i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin-right: 2px; vertical-align: 1px; }
+  .sec.flash { animation: flash 1.2s; }
+  @keyframes flash { 0%, 40% { background: rgba(0,122,255,.25); } }
+
+  /* 카드 안 바로 추가 줄 */
+  .c-new { background: #fff; border-radius: 8px; padding: 4px 8px; margin: 0 -8px; box-shadow: 0 0 0 1px #e2e2e2; }
+  .c-new .chk.ghost { border-style: dashed; cursor: default; }
+  .c-new-title { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; padding: 2px 0; }
+  .c-new-title::placeholder { color: #bbb; }
+  .c-new { position: relative; }
+  .c-list .title.editable { cursor: text; border-radius: 4px; }
+  .c-list .title.editable:hover { background: rgba(0,0,0,.05); }
+  .c-new-due { border: 0; background: #f3f3f3; border-radius: 6px; font: inherit; font-size: 11px; color: #555; padding: 2px 8px; white-space: nowrap; }
+  .c-new-due:hover, .c-new-due.open { background: #111; color: #fff; }
+  .c-new-due.none { color: #aaa; }
+  /* 마감일 선택 (브라우저 기본 날짜창 대신 패널과 같은 모양) */
+  .dp { position: absolute; z-index: 5; width: 236px; background: #fff; border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.05); padding: 12px; cursor: default; }
+  .dp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 4px; font-size: 13px; font-weight: 600; }
+  .dp-head button { border: 0; background: none; color: #999; font-size: 15px; padding: 0 6px; }
+  .dp-head button:hover { color: #111; }
+  .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .dp-grid .wd { font-size: 10px; color: #aaa; padding: 2px 0 3px; }
+  .dp-grid .d { border: 0; background: none; padding: 0; height: 29px; font: inherit; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .dp-grid .d > span { display: inline-block; width: 25px; height: 25px; line-height: 25px; border-radius: 50%; }
+  .dp-grid .d:hover > span { background: #eee; }
+  .dp-grid .d.other { color: #ccc; }
+  .dp-grid .d.sun, .dp-grid .d.hol { color: #e0453a; }
+  .dp-grid .d.other.sun, .dp-grid .d.other.hol { color: #f0b5b0; }
+  .dp-grid .d.past { color: #ccc; }
+  .dp-grid .d.today > span { box-shadow: inset 0 0 0 1.5px #111; }
+  .dp-grid .d.sel > span { background: #111 !important; color: #fff; font-weight: 700; }
+  /* 결합형 패널: 위 = 할 일 카드, 아래 = 캘린더 (참고 레이아웃) */
+  .combo { width: 340px; background: #fff; border-radius: 18px; box-shadow: 0 10px 34px rgba(0,0,0,.28);
+           padding: 12px 14px 14px; display: flex; flex-direction: column; font-size: 13px;
+           /* 위젯은 크기가 정해진 창: 내용이 길면 화면이 아니라 위젯 안에서 스크롤 */
+           max-height: calc(100vh - 26px - 28px * 2 - 40px); overflow-y: auto; overscroll-behavior: contain; }
+  .combo > * { flex-shrink: 0; }
+  .combo { position: relative; }
+  /* 맥 스타일 얇은 스크롤바: 평소엔 안 보이고 마우스를 올리면 나타남, 둥근 모서리 안쪽에 */
+  .combo::-webkit-scrollbar, .c-list::-webkit-scrollbar, .c-hist .c-day-list::-webkit-scrollbar { width: 10px; }
+  .combo::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+  .c-list::-webkit-scrollbar-track, .c-hist .c-day-list::-webkit-scrollbar-track { background: transparent; }
+  .combo::-webkit-scrollbar-thumb, .c-list::-webkit-scrollbar-thumb, .c-hist .c-day-list::-webkit-scrollbar-thumb { background: transparent; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+  .combo:hover::-webkit-scrollbar-thumb, .c-list:hover::-webkit-scrollbar-thumb, .c-hist .c-day-list:hover::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.22); }
+  .c-bar { display: flex; justify-content: flex-end; gap: 12px; font-size: 11px; color: #999; padding: 2px 2px 8px; }
+  .c-bar b { color: var(--text); font-weight: 600; }
+  .c-card { background: #f3f3f3; border-radius: 14px; padding: 13px 14px 11px; display: flex; flex-direction: column; gap: 6px; }
+  .c-card .k { font-size: 11px; color: #888; }
+  .c-head { display: flex; align-items: flex-start; justify-content: space-between; } /* 추가 버튼은 카드 오른쪽 맨 위 */
+  .c-big { font-size: 30px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .c-big small { font-size: 12px; font-weight: 500; color: #888; margin-left: 2px; letter-spacing: 0; }
+  .c-list.scroll-fade, .c-list { margin: 4px -8px 0; padding: 1px 8px; display: flex; flex-direction: column; gap: 4px;
+            max-height: 168px; overflow-y: auto; overscroll-behavior: contain; } /* 남은 할 일: 최대 7줄, 넘으면 스크롤 */
+  .c-list > * { flex-shrink: 0; }
+  .c-list .row { font-size: 13px; }
+  .c-head .addbtn { border: 1px solid #111; background: #fff; border-radius: 7px; padding: 2px 10px; font-size: 11.5px; }
+  .c-month { display: flex; align-items: center; gap: 8px; padding: 10px 2px 4px; }
+  .c-month .nav { border: 0; background: none; color: #999; font-size: 15px; padding: 0 4px; }
+  .c-month .ym { font-weight: 600; font-size: 14px; }
+  .c-month .ym { margin-right: auto; } /* ‹ 2026. 12 ………… › */
+  .c-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; row-gap: 2px; }
+  .c-grid .wd { font-size: 10.5px; color: #aaa; padding: 2px 0 4px; }
+  .c-grid .d { position: relative; border: 0; background: none; height: 38px; padding: 2px 0 0; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+                display: flex; flex-direction: column; align-items: center; }
+  .c-grid .d > span:first-child { display: inline-block; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; }
+  .c-grid .d:hover > span:first-child { background: #eee; }
+  .c-grid .d.other { color: #ccc; }
+  .c-grid .d.sun { color: #e0453a; }
+  .c-grid .d.other.sun { color: #f0b5b0; }
+  .c-grid .d.hol { color: #e0453a; }
+  .c-grid .d.other.hol { color: #f0b5b0; }
+  .c-day-head .hol-name { color: #e0453a; font-weight: 400; font-size: 12px; margin-left: 4px; }
+  .c-grid .d.today > span:first-child { box-shadow: inset 0 0 0 1.5px #111; font-weight: 700; }
+  .c-grid .d.sel > span:first-child { background: #111 !important; color: #fff; font-weight: 700; }
+  /* 점은 숫자 원 아래에 따로 한 줄 (원과 겹치지 않게) */
+  .c-grid .dots { position: static; margin-top: 3px; height: 4px; gap: 3px; }
+  .c-grid .dots i { width: 4px; height: 4px; }
+  /* 선택한 날짜 상세 — 단순 목록 */
+  .c-day { border-top: 1px solid #ececec; margin-top: 8px; padding-top: 12px; }
+  .c-day-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .c-day-head .cnt { font-size: 11px; font-weight: 400; color: #aaa; }
+  .c-day-list { display: flex; flex-direction: column; }
+  .c-day-list .row { padding: 5px 0; gap: 9px; }
+  .c-day-list .row .time { margin-left: auto; font-size: 11px; color: #bbb; }
+  .c-day-list .row.done .title { color: #999; }
+  .ck { display: inline-block; width: 16px; text-align: center; color: #bbb; font-size: 12px; flex: none; } /* 완료 표시: 기록 목록·오늘 완료 공통 */
+  .c-empty { color: #bbb; font-size: 12px; padding: 5px 0; }
+  .c-add { display: flex; align-items: center; gap: 9px; padding: 5px 0 0; }
+  .c-add .plus-ic { width: 16px; text-align: center; color: #bbb; font-size: 15px; }
+  .c-add input { flex: 1; border: 0; padding: 4px 0; font: inherit; font-size: 13px; background: none; outline: none; }
+  .c-add input::placeholder { color: #bbb; }
+  .c-hist { position: relative; border-top: 1px solid #ececec; margin-top: 8px; padding-top: 2px;
+            height: 200px; display: flex; flex-direction: column; } /* 기록: 높이 고정(날짜 줄+5줄) */
+  .c-hist > .c-day { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .c-hist .c-day-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }  /* 목록만 스크롤 */
+  .c-hist .c-day:first-child { border-top: 0; margin-top: 0; }
+  .c-day-list .undo3 { display: none; margin-left: auto; border: 0; background: none; padding: 0; font-size: 11px; color: #888; }
+  .c-day-list .row:hover .time { display: none; }
+  .c-day-list .row:hover .undo3 { display: inline; }
+  .c-day-list .undo3:hover { color: #111; }
+  /* 아래에 더 있으면 하단을 흐리게 (끝까지 스크롤하면 사라짐) */
+  .scroll-fade.more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+                            mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+
+  /* 글꼴 (손글씨 비교용) */
+  .ui-font { font-family: var(--ui-font, inherit); }
+  .ui-font, .ui-font * { font-family: var(--ui-font, inherit) !important; }
+  .ui-font, .ui-font * { letter-spacing: var(--ls, normal); }
+  .font-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .font-pick button { border: 1px solid #c7c7cc; background: #fff; border-radius: 6px; padding: 3px 10px; font-size: 13px; }
+  .font-pick button.on { background: #111; color: #fff; border-color: #111; }
+
+  /* 팝오버(앱) */
+  .popover { position: absolute; right: 60px; top: 32px; width: 360px; height: 500px; background: var(--glass);
+             backdrop-filter: blur(30px); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+             display: none; flex-direction: column; overflow: hidden; z-index: 20; border: 1px solid rgba(255,255,255,.5); }
+  .popover.open { display: flex; }
+  .seg { display: flex; margin: 10px; background: rgba(0,0,0,.07); border-radius: 7px; padding: 2px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 4px; border-radius: 5px; font-size: 13px; }
+  .seg button.on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .add { padding: 0 10px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+  .add input[type=text] { width: 100%; padding: 6px 8px; border: 1px solid #c7c7cc; border-radius: 6px; font: inherit; font-size: 13px; }
+  .add input[type=text]:focus { outline: 3px solid rgba(0,122,255,.35); border-color: var(--blue); }
+  .add .dates { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+  .add input[type=date] { font: inherit; font-size: 12px; border: 1px solid #c7c7cc; border-radius: 5px; padding: 1px 4px; }
+  .add .hint { font-size: 11px; color: var(--sub); }
+  .list { flex: 1; overflow-y: auto; padding: 4px 0; }
+  .item { display: flex; align-items: center; gap: 9px; padding: 7px 12px; font-size: 13px; transition: opacity .35s, transform .35s; }
+  .item:hover { background: rgba(0,0,0,.04); }
+  .item .body { flex: 1; min-width: 0; }
+  .item .meta { font-size: 11px; color: var(--sub); margin-top: 1px; }
+  .item.leaving { opacity: 0; transform: translateX(14px); }
+  .item.leaving .chk { background: var(--green); border-color: var(--green); }
+  .item .del { border: 0; background: none; color: var(--sub); visibility: hidden; font-size: 13px; }
+  .item:hover .del { visibility: visible; }
+  .sec { font-size: 11.5px; font-weight: 700; color: var(--sub); padding: 10px 12px 3px; position: sticky; top: 0;
+         background: rgba(240,240,243,.95); display: flex; justify-content: space-between; }
+  .done-ic { color: var(--green); font-size: 15px; }
+  .time { font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .late { color: var(--red); }
+  .placeholder { text-align: center; color: var(--sub); font-size: 13px; padding: 60px 20px; }
+  .reopen { border: 0; background: none; color: var(--blue); font-size: 11px; visibility: hidden; }
+  .item:hover .reopen { visibility: visible; }
+
+  /* 토스트 */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: rgba(30,30,32,.92);
+           color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 13px; display: flex; gap: 14px; align-items: center;
+           transition: transform .25s; z-index: 30; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast button { border: 0; background: none; color: #64d2ff; font-weight: 600; padding: 0; }
+
+  /* 시뮬레이터 패널 */
+  .panel { background: rgba(255,255,255,.92); border-radius: 12px; padding: 14px 16px; font-size: 13px; max-width: 420px; max-height: 100%; overflow-y: auto; box-sizing: border-box;
+           box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+  .panel h2 { font-size: 14px; margin: 0 0 8px; }
+  .panel p { margin: 6px 0; color: #444; line-height: 1.5; }
+  .panel .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  .panel button { border: 1px solid #c7c7cc; background: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+  .panel ol { padding-left: 18px; margin: 6px 0; color: #444; line-height: 1.6; }
+  .panel code { background: #f0f0f3; padding: 0 4px; border-radius: 4px; font-size: 12px; }
+
+  /* ---------- 맥 앱 모드 (앱이 <html class="app"> 를 붙임): 패널만 창 크기에 꽉 차게 ---------- */
+  html.app, html.app body { background: transparent; height: auto; overflow: hidden; }
+  html.app .menubar, html.app #pop, html.app .panel, html.app .size-tabs, html.app #widget { display: none !important; }
+  html.app .desktop { display: block; padding: 0; height: auto; }
+  html.app .widgets { display: block; }
+  html.app .combo { width: 100vw; box-shadow: none; max-height: none; overflow: visible; }
+  html.app .toast { bottom: 14px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="menubar">
+  <span class="apple"> Finder</span>
+  <button class="mb-item" id="mbBtn" title="할 일 앱 열기">☑︎ <span id="mbCount">0</span></button>
+  <span id="clock"></span>
+</div>
+
+<div class="popover ui-font" id="pop">
+  <div class="seg">
+    <button data-tab="todo" class="on" data-i18n="todo">할 일</button>
+    <button data-tab="history" data-i18n="log">기록</button>
+  </div>
+  <div id="tabTodo" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <form class="add" id="addForm" autocomplete="off">
+      <input type="text" id="title" placeholder="할 일을 입력하고 Enter" data-i18n-ph="addPh">
+      <div class="dates">
+        <label><span data-i18n="created">생성일</span> <input type="date" id="created"></label>
+        <label><input type="checkbox" id="hasDue" checked> <span data-i18n="due">마감일</span></label>
+        <input type="date" id="due">
+      </div>
+    </form>
+    <div class="list" id="todoList"></div>
+  </div>
+  <div id="tabHistory" class="list" style="display:none"></div>
+</div>
+
+<div class="desktop">
+  <div class="widgets">
+    <div class="size-tabs" id="sizeTabs">
+      <button data-size="combo" class="on">캘린더 결합형</button>
+      <button data-size="small">위젯 작게</button>
+      <button data-size="medium">중간</button>
+      <button data-size="large">크게</button>
+    </div>
+    <div class="combo ui-font" id="combo"></div>
+    <div class="widget medium ui-font" id="widget" style="display:none"></div>
+  </div>
+
+  <div class="panel">
+    <h2>공휴일</h2>
+    <div class="ctl" style="margin:6px 0"><span id="countryInfo"></span>
+      <select id="countrySel" style="font:inherit;font-size:12px"></select></div>
+    <p style="font-size:11.5px;color:#888;margin-bottom:14px">브라우저 언어·시간대로 나라를 자동 감지해 공휴일을 빨간색으로 표시합니다. 날짜에 마우스를 올리면 이름이 보입니다. (데이터: Nager.Date 공개 API, 오프라인이면 내장 데이터)</p>
+    <h2>글꼴</h2>
+    <div class="font-pick" id="fontPick"></div>
+    <p style="font-size:11.5px;color:#888;margin-bottom:14px">패널·위젯·앱 화면에 적용됩니다. 모두 앱에 넣어 배포 가능한 무료 글꼴(OFL)입니다.</p>
+    <h2>프로토타입 안내</h2>
+    <p>왼쪽은 바탕화면 <b>위젯</b>, 오른쪽 위 메뉴 막대의 <b>☑︎ 아이콘</b>은 할 일을 추가·관리하는 <b>앱</b>입니다.</p>
+    <ol>
+      <li>위젯의 <b>＋</b> 또는 메뉴 막대 아이콘 → 할 일 입력, 생성일·마감일 지정</li>
+      <li>위젯이나 목록에서 <b>○ 체크</b> → 목록에서 사라지고 <b>체크한 날의 기록</b>으로 이동</li>
+      <li>앱의 <b>기록</b> 탭에서 날짜별 완료 내역 확인 · 되돌리기</li>
+    </ol>
+    <div class="ctl">
+      <b>오늘 날짜 시뮬레이션</b>
+      <button id="dPrev">◀ 하루 전</button>
+      <span id="simDay"></span>
+      <button id="dNext">하루 뒤 ▶</button>
+      <button id="dReset">실제 오늘</button>
+    </div>
+    <p style="font-size:12px">날짜를 옮겨가며 체크하면 서로 다른 날의 기록으로 쌓이고, D-day 배지(<span class="badge b-overdue">D+1</span> <span class="badge b-today">D-Day</span> <span class="badge b-soon">D-2</span> <span class="badge b-later">D-5</span>)가 바뀝니다.</p>
+    <div class="ctl"><button id="reset">샘플 데이터로 초기화</button><button id="clear">모두 비우기</button></div>
+    <p style="font-size:11.5px;color:#888">데이터는 이 브라우저의 localStorage 에만 저장됩니다. 실제 macOS 위젯은 텍스트 입력이 불가능해서, 추가는 앱(메뉴 막대)에서 하고 위젯은 보기·체크를 담당합니다.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" data-i18n="undo">되돌리기</button></div>
+
+<script>
+// ---------- 날짜 유틸 (yyyy-MM-dd 문자열 = "Day") ----------
+// 맥 앱 안에서 열렸는지 (앱이 페이지 시작 전에 window.__APP__ 를 넣어 줌)
+const APP = !!window.__APP__;
+const native = m => { if (APP) window.webkit.messageHandlers.todo.postMessage(m); };
+const pad = n => String(n).padStart(2, '0');
+const dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return dayOf(d); };
+const diffDays = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 86400000); // a→b
+const short = s => { const d = parseDay(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+// ---------- 언어: 나라가 한국이면 한국어, 그 외는 영어 (setLang 에서 결정) ----------
+let lang = 'ko';
+const I18N = {
+  ko: {
+    locale: 'ko-KR', todo: '할 일', log: '기록', remaining: '남은 할 일', dueToday: n => ` · 오늘까지 ${n}개`, unit: '개',
+    newPh: '할 일 입력 후 Enter', dueTitle: '마감일 (비우면 마감 없음)',
+    complete: '완료', allDone: '할 일을 모두 끝냈어요 🎉', more: n => `외 ${n}개`, doneToday: n => `오늘 완료 ${n}`,
+    undo: '되돌리기', add: '＋ 추가', close: '닫기', todaySfx: ' · 오늘',
+    doneN: n => `완료 ${n}`, noRecord: '기록 없음', newTitle: '새 할 일 (앱 열림)', logged: (t, d) => `'${t}' → ${d} 기록에 남김`,
+    reopened: '할 일 목록으로 되돌렸어요', addPh: '할 일을 입력하고 Enter', created: '생성일', due: '마감일',
+    emptyTodo: '할 일이 없어요<br>위에서 새 할 일을 추가하세요.', meta: (c, d) => `생성 ${c}` + (d ? ` · 마감 ${d}` : ' · 마감 없음'),
+    del: '삭제', emptyLog: '아직 기록이 없어요<br>할 일을 체크하면 그날의 기록으로 남습니다.', cnt: n => `${n}건`, late: n => `${n}일 늦음`,
+    wd: ['일','월','화','수','목','금','토'], ym: (y, m) => `${y}. ${m + 1}`,
+    badge: d => d < 0 ? `D+${-d}` : d === 0 ? 'D-Day' : `D-${d}`,
+    editTip: '눌러서 수정', dueLabel: d => `마감 ${d}`, noDue: '마감 없음',
+  },
+  en: {
+    locale: 'en-US', todo: 'To-do', log: 'Log', remaining: 'Remaining', dueToday: n => ` · ${n} due today`, unit: ' tasks',
+    newPh: 'New task, press Enter', dueTitle: 'Due date (leave empty for none)',
+    complete: 'Complete', allDone: 'All done 🎉', more: n => `+${n} more`, doneToday: n => `Done today ${n}`,
+    undo: 'Undo', add: '＋ Add', close: 'Close', todaySfx: ' · Today',
+    doneN: n => `${n} done`, noRecord: 'No records', newTitle: 'New task (opens app)', logged: (t, d) => `'${t}' → logged on ${d}`,
+    reopened: 'Moved back to to-do', addPh: 'New task, press Enter', created: 'Created', due: 'Due',
+    emptyTodo: 'Nothing to do<br>Add a task above.', meta: (c, d) => `Created ${c}` + (d ? ` · Due ${d}` : ' · No due date'),
+    del: 'Delete', emptyLog: 'No records yet<br>Checked tasks are logged on the day you check them.', cnt: n => `${n}`, late: n => `${n}d late`,
+    wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ym: (y, m) => new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    badge: d => d < 0 ? `${-d}d over` : d === 0 ? 'Today' : `${d}d left`,
+    editTip: 'Click to edit', dueLabel: d => `Due ${d}`, noDue: 'No due date',
+  },
+};
+const tr = (k, ...a) => { const v = I18N[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+const longDay = s => parseDay(s).toLocaleDateString(tr('locale'), { month: lang === 'ko' ? 'long' : 'short', day: 'numeric', weekday: 'short' });
+const hhmm = iso => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+// ---------- 상태 ----------
+const KEY = 'todo-widget-proto-v1';
+let offset = 0; // 시뮬레이션 날짜 오프셋(일)
+const today = () => addDays(dayOf(new Date()), offset);
+// 체크 시각: 시뮬레이션 날짜 + 현재 시각
+const nowISO = () => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString(); };
+
+const SAMPLE_TITLES = {
+  ko: ['세금 납부', '주간 보고서 제출', '치과 예약 전화', '분기 회고 자료 준비', '도서관 책 반납', '거래처 메일 회신', '팀 회의록 정리', '노트북 백업'],
+  en: ['Pay taxes', 'Submit weekly report', 'Call dentist', 'Prep quarterly review', 'Return library books', 'Reply to client email', 'Write up team notes', 'Back up laptop'],
+};
+function sample() {
+  const t = dayOf(new Date()), T = SAMPLE_TITLES[lang];
+  const id = () => crypto.randomUUID();
+  const doneAt = (dayOff, h, m) => { const d = parseDay(addDays(t, dayOff)); d.setHours(h, m); return d.toISOString(); };
+  return [
+    { id: id(), title: T[0], createdOn: addDays(t, -6), dueOn: addDays(t, -1), completedAt: null },
+    { id: id(), title: T[1], createdOn: addDays(t, -2), dueOn: t, completedAt: null },
+    { id: id(), title: T[2], createdOn: addDays(t, -1), dueOn: addDays(t, 2), completedAt: null },
+    { id: id(), title: T[3], createdOn: t, dueOn: addDays(t, 8), completedAt: null },
+    { id: id(), title: T[4], createdOn: t, dueOn: null, completedAt: null },
+    { id: id(), title: T[5], createdOn: addDays(t, -1), dueOn: t, completedAt: doneAt(0, 9, 12) },
+    { id: id(), title: T[6], createdOn: addDays(t, -3), dueOn: addDays(t, -2), completedAt: doneAt(-1, 17, 40) },
+    { id: id(), title: T[7], createdOn: addDays(t, -4), dueOn: null, completedAt: doneAt(-1, 21, 5) },
+  ];
+}
+let items = JSON.parse(localStorage.getItem(KEY) || 'null'); // 비어 있으면 언어가 정해진 뒤 sample() 로 채움
+const save = () => localStorage.setItem(KEY, JSON.stringify(items));
+
+// ---------- 로직 (TodoCore 와 동일 규칙) ----------
+function activeList() {
+  return items.filter(i => !i.completedAt).sort((a, b) => {
+    if (a.dueOn && b.dueOn && a.dueOn !== b.dueOn) return a.dueOn < b.dueOn ? -1 : 1;
+    if (a.dueOn && !b.dueOn) return -1;
+    if (!a.dueOn && b.dueOn) return 1;
+    if (a.createdOn !== b.createdOn) return a.createdOn < b.createdOn ? -1 : 1;
+    return a.title.localeCompare(b.title, 'ko');
+  });
+}
+function history() {
+  const g = {};
+  items.filter(i => i.completedAt).forEach(i => { (g[dayOf(new Date(i.completedAt))] ||= []).push(i); });
+  return Object.keys(g).sort().reverse().map(day => ({ day, items: g[day].sort((a, b) => b.completedAt.localeCompare(a.completedAt)) }));
+}
+function dueStatus(due) {
+  if (!due) return null;
+  const d = diffDays(today(), due);
+  const text = tr('badge', d);
+  if (d < 0) return { cls: 'b-overdue', text };
+  if (d === 0) return { cls: 'b-today', text };
+  if (d <= 2) return { cls: 'b-soon', text };
+  return { cls: 'b-later', text };
+}
+const badge = due => { const s = dueStatus(due); return s ? `<span class="badge ${s.cls}">${s.text}</span>` : ''; };
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let lastDone = null;
+function complete(id, el) {
+  if (cEditId) commitEdit();
+  const it = items.find(i => i.id === id);
+  if (!it || it.completedAt) return;
+  el?.classList.add('leaving');
+  setTimeout(() => {
+    it.completedAt = nowISO(); lastDone = id; save(); render();
+    toast(tr('logged', it.title, short(today())));
+  }, 380);
+}
+function reopen(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  it.completedAt = null; save(); render();
+}
+
+// ---------- 렌더 ----------
+let size = 'medium';
+const rowsFor = { small: 4, medium: 3, large: 9, combo: 3 };
+const W = document.getElementById('widget');
+
+function renderWidget() {
+  const act = activeList(), max = rowsFor[size];
+  W.className = `widget ${size} ui-font`;
+  let html = `<div class="w-head">${tr('todo')} <span class="cnt">${act.length}</span><button class="plus" data-act="new" title="${tr('newTitle')}">＋</button></div>`;
+  if (!act.length) html += `<div class="empty">${tr('allDone')}</div>`;
+  act.slice(0, max).forEach(i => {
+    html += `<div class="row" data-id="${i.id}"><button class="chk" data-act="done" title="${tr('complete')}"></button><span class="title">${esc(i.title)}</span>${badge(i.dueOn)}</div>`;
+  });
+  if (act.length > max) html += `<div class="more">${tr('more', act.length - max)}</div>`;
+  W.innerHTML = html;
+}
+
+function renderTodo() {
+  const act = activeList(), el = document.getElementById('todoList');
+  if (!act.length) { el.innerHTML = `<div class="placeholder">${tr('emptyTodo')}</div>`; return; }
+  el.innerHTML = act.map(i => `
+    <div class="item" data-id="${i.id}">
+      <button class="chk" data-act="done" title="${tr('complete')}"></button>
+      <div class="body"><div>${esc(i.title)}</div>
+        <div class="meta">${tr('meta', short(i.createdOn), i.dueOn && short(i.dueOn))}</div></div>
+      ${badge(i.dueOn)}
+      <button class="del" data-act="delete" title="${tr('del')}">✕</button>
+    </div>`).join('');
+}
+
+function renderHistory() {
+  const h = history(), el = document.getElementById('tabHistory');
+  if (!h.length) { el.innerHTML = `<div class="placeholder">${tr('emptyLog')}</div>`; return; }
+  el.innerHTML = h.map(g => `
+    <div class="sec" data-day="${g.day}"><span>${longDay(g.day)}${g.day === today() ? tr('todaySfx') : ''}</span><span>${tr('cnt', g.items.length)}</span></div>
+    ${g.items.map(i => {
+      const doneDay = dayOf(new Date(i.completedAt));
+      const late = i.dueOn && doneDay > i.dueOn ? ` · <span class="late">${tr('late', diffDays(i.dueOn, doneDay))}</span>` : '';
+      return `<div class="item" data-id="${i.id}"><span class="done-ic">✔︎</span>
+        <div class="body"><div>${esc(i.title)}</div>
+          <div class="meta">${tr('meta', short(i.createdOn), i.dueOn && short(i.dueOn))}${late}</div></div>
+        <button class="reopen" data-act="reopen">${tr('undo')}</button>
+        <span class="time">${hhmm(i.completedAt)}</span></div>`;
+    }).join('')}`).join('');
+}
+
+// 결합형 패널: 위 = 할 일 카드, 아래 = 탭(캘린더 | 기록).
+// 캘린더 점: ● 초록 = 그날 완료 기록, ● 주황 = 그날 마감(미완료), ● 빨강 = 마감 지났는데 미완료
+let cAdding = false, cDraft = '', cDue = '';
+let cHistDay = null;        // 마지막으로 그린 기록 날짜 (스크롤 위치 유지용)
+const updateFades = () => document.querySelectorAll('#combo .scroll-fade').forEach(x =>
+  x.classList.toggle('more-below', x.scrollHeight - x.scrollTop - x.clientHeight > 2));      // 펼친 날짜 (다른 날짜를 고르면 다시 접힘)
+let cEditId = null; // 수정 중인 할 일 id (추가 줄과 입력 상태 cDraft/cDue 를 같이 씀)
+let cPickOpen = false, cPickMonth = null; // 마감일 선택창
+
+// 마감일 선택창: 작은 달력 (선택된 날짜를 다시 누르면 마감 없음) (공휴일·일요일 빨강, 오늘 테두리, 선택 검은 원, 지난 날 흐림)
+function datePicker() {
+  const t = today();
+  let h = `<div class="dp" data-dp>`;
+  const m0 = parseDay(cPickMonth), y = m0.getFullYear(), m = m0.getMonth(), mk = `${y}-${pad(m + 1)}`;
+  h += `<div class="dp-head"><button type="button" data-act="dpPrev">‹</button><span>${tr('ym', y, m)}</span><button type="button" data-act="dpNext">›</button></div><div class="dp-grid">`;
+  h += tr('wd').map(w => `<span class="wd">${w}</span>`).join('');
+  let d = addDays(cPickMonth, -m0.getDay());
+  for (let k = 0; k < 42; k++, d = addDays(d, 1)) {
+    if (k === 35 && !d.startsWith(mk)) break;
+    const cls = ['d'];
+    if (!d.startsWith(mk)) cls.push('other');
+    if (parseDay(d).getDay() === 0) cls.push('sun');
+    const hol = holidayOf(d); if (hol) cls.push('hol');
+    if (d < t) cls.push('past');
+    if (d === t) cls.push('today');
+    if (d === cDue) cls.push('sel');
+    h += `<button type="button" class="${cls.join(' ')}" data-act="dpPick" data-day="${d}"${hol ? ` title="${esc(hol)}"` : ''}><span>${Number(d.slice(8))}</span></button>`;
+  }
+  return h + `</div></div>`;
+}
+let cMonth = null, cSel = new URLSearchParams(location.search).get('day'); // ?day=2026-12-16 으로 시작 날짜 지정 가능
+
+function renderCombo() {
+  const el = document.getElementById('combo'), t = today();
+  cSel ||= t; cMonth ||= cSel.slice(0, 8) + '01';
+  const act = activeList(), hist = history();
+  const doneBy = {}, dueBy = {};
+  items.forEach(i => {
+    if (i.completedAt) (doneBy[dayOf(new Date(i.completedAt))] ||= []).push(i);
+    else if (i.dueOn) (dueBy[i.dueOn] ||= []).push(i);
+  });
+  const urgent = act.filter(i => i.dueOn && i.dueOn <= t).length;
+
+  // 위: 할 일 카드
+  let h = `<div class="c-card">
+    <div class="c-head">
+      <div><div class="k">${tr('remaining')}${urgent ? tr('dueToday', urgent) : ''}</div><div class="c-big">${act.length}<small>${tr('unit')}</small></div></div>
+      <button class="addbtn" data-act="cadd">${cAdding ? tr('close') : tr('add')}</button>
+    </div>
+    <div class="c-list scroll-fade">`;
+  // ＋ 추가를 누르면 목록 맨 위에 입력 줄이 생긴다 (팝업 없이 바로 입력)
+  // 입력 줄: 추가(맨 위)와 수정(그 할 일 자리)이 같은 모양
+  const editRow = () => `<form class="row c-new${cEditId ? ' c-edit' : ''}" data-form="cnew"><span class="chk ghost"></span>
+      <input class="c-new-title" placeholder="${tr('newPh')}" value="${esc(cDraft)}" autocomplete="off">
+      <button type="button" class="c-new-due${cDue ? '' : ' none'}${cPickOpen ? ' open' : ''}" data-act="dpOpen" title="${tr('dueTitle')}">${cDue ? tr('dueLabel', short(cDue)) : tr('noDue')}</button>
+      </form>`;
+  if (cAdding) h += editRow();
+  act.forEach(i => {            // 남은 할 일은 개수와 상관없이 전부 표시
+    // 남은 할 일은 제목을 누르면 그 자리에서 수정 (완료된 기록은 수정 대상 아님)
+    h += i.id === cEditId ? editRow()
+      : `<div class="row" data-id="${i.id}"><button class="chk" data-act="done" title="${tr('complete')}"></button><span class="title editable" data-act="edit" title="${tr('editTip')}">${esc(i.title)}</span>${badge(i.dueOn)}</div>`;
+  });
+  if (!act.length && !cAdding) h += `<div class="c-empty">${tr('allDone')}</div>`;
+  h += `</div></div>`;
+
+  // 아래: 캘린더 + 바로 밑에 기록 (탭 없음)
+  {
+    const m0 = parseDay(cMonth), y = m0.getFullYear(), m = m0.getMonth();
+    const monthKey = `${y}-${pad(m + 1)}`;
+    h += `<div class="c-month"><button class="nav" data-act="mprev">‹</button><span class="ym">${tr('ym', y, m)}</span><button class="nav" data-act="mnext">›</button></div><div class="c-grid">`;
+    h += tr('wd').map(w => `<span class="wd">${w}</span>`).join('');
+    // 6주 고정 그리드 (앞뒤 달 날짜는 흐리게)
+    let d = addDays(cMonth, -m0.getDay());
+    for (let k = 0; k < 42; k++, d = addDays(d, 1)) {
+      if (k === 35 && !d.startsWith(monthKey)) break;
+      const cls = ['d'];
+      if (!d.startsWith(monthKey)) cls.push('other');
+      if (parseDay(d).getDay() === 0) cls.push('sun');
+      const hol = holidayOf(d);
+      if (hol) cls.push('hol');
+      if (d === t) cls.push('today');
+      if (d === cSel) cls.push('sel');
+      const dots = (doneBy[d] ? '<i class="done"></i>' : '') + (dueBy[d] ? `<i class="${d < t ? 'over' : 'due'}"></i>` : '');
+      h += `<button class="${cls.join(' ')}" data-act="pick" data-day="${d}"${hol ? ` title="${esc(hol)}"` : ''}><span>${Number(d.slice(8))}</span><span class="dots">${dots}</span></button>`;
+    }
+    h += `</div>`;
+
+    // 기록: 고른 날짜(기본 오늘) 하루치만 (✓ 제목 · 시각, 마우스를 올리면 '되돌리기')
+    h += `<div class="c-hist" id="cHist">`;
+    [hist.find(g => g.day === cSel) || { day: cSel, items: [] }].forEach(g => {
+      h += `<div class="c-day${g.day === cSel ? ' picked' : ''}" data-day="${g.day}"><div class="c-day-head"><span>${longDay(g.day)}${g.day === t ? tr('todaySfx') : ''}${holidayOf(g.day) ? `<span class="hol-name">${esc(holidayOf(g.day))}</span>` : ''}</span><span class="cnt">${g.items.length ? tr('doneN', g.items.length) : ''}</span></div><div class="c-day-list scroll-fade">`;
+      if (!g.items.length) h += `<div class="c-empty">${tr('noRecord')}</div>`;
+      const recs = g.items.slice().sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+      recs.forEach(i => {
+        h += `<div class="row done" data-id="${i.id}"><span class="ck">✓</span><span class="title">${esc(i.title)}</span>
+          <span class="time">${hhmm(i.completedAt)}</span><button class="undo3" data-act="reopen">${tr('undo')}</button></div>`;
+      });
+      h += `</div></div>`;   // 기록은 전부 표시, 넘치면 목록 안에서 스크롤 (하단 흐림)
+    });
+    h += `</div>`;
+  }
+  if (cPickOpen) h += datePicker();
+  // 다시 그려도 목록 스크롤 위치 유지 (기록은 날짜가 바뀌면 맨 위로)
+  const keepList = el.querySelector('.c-list')?.scrollTop || 0;
+  const keepHist = cHistDay === cSel ? (el.querySelector('#cHist .c-day-list')?.scrollTop || 0) : 0;
+  cHistDay = cSel;
+  el.innerHTML = h;
+  const l = el.querySelector('.c-list'), hl = el.querySelector('#cHist .c-day-list');
+  if (l) l.scrollTop = keepList;
+  if (hl) hl.scrollTop = keepHist;
+  updateFades();
+  if (cPickOpen) placePicker();
+}
+// 선택창을 마감 버튼 바로 아래(오른쪽 맞춤)에 둔다. 패널 기준 절대 위치
+function placePicker() {
+  const dp = C.querySelector('.dp'), btn = C.querySelector('.c-new-due'); if (!dp || !btn) return;
+  const cb = C.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+  dp.style.top = `${bb.bottom - cb.top + C.scrollTop + 6}px`;
+  dp.style.right = `${cb.right - bb.right}px`;
+}
+
+function render() {
+  renderWidget(); renderCombo(); renderTodo(); renderHistory();
+  document.getElementById('mbCount').textContent = activeList().length;
+  document.getElementById('simDay').textContent = `${longDay(today())}${offset ? ` (${offset > 0 ? '+' : ''}${offset}일)` : ''}`;
+  const c = document.getElementById('created');
+  if (!c.dataset.touched) c.value = today();
+}
+
+// ---------- 이벤트 ----------
+const pop = document.getElementById('pop'), titleIn = document.getElementById('title');
+function openPop(focus) {
+  pop.classList.add('open'); document.getElementById('mbBtn').classList.add('on');
+  setTab('todo'); if (focus) setTimeout(() => titleIn.focus(), 0);
+}
+function closePop() { pop.classList.remove('open'); document.getElementById('mbBtn').classList.remove('on'); }
+document.getElementById('mbBtn').onclick = e => { e.stopPropagation(); pop.classList.contains('open') ? closePop() : openPop(true); };
+document.addEventListener('click', e => {
+  if (!pop.contains(e.target) && !e.target.closest('[data-act=new]')) closePop();
+  if (cPickOpen && !e.target.closest('[data-dp], [data-act=dpOpen]') && document.contains(e.target)) { cPickOpen = false; renderCombo(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+
+function setTab(t) {
+  pop.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.getElementById('tabTodo').style.display = t === 'todo' ? 'flex' : 'none';
+  document.getElementById('tabHistory').style.display = t === 'history' ? 'block' : 'none';
+}
+pop.querySelectorAll('.seg button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+function onAction(e) {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const row = btn.closest('[data-id]'); const id = btn.dataset.id || row?.dataset.id;
+  const act = btn.dataset.act;
+  if (act === 'new') { e.stopPropagation(); openPop(true); }
+  if (act === 'done') complete(id, row);
+  if (act === 'reopen') { reopen(id); toast(tr('reopened'), false); }
+  if (act === 'delete') { items = items.filter(i => i.id !== id); save(); render(); }
+}
+W.addEventListener('click', onAction);
+const C = document.getElementById('combo');
+C.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'pick') {
+    cSel = b.dataset.day;
+    if (cSel.slice(0, 7) !== cMonth.slice(0, 7)) cMonth = cSel.slice(0, 8) + '01';
+    // 날짜를 고르면 캘린더 아래 기록이 그 날짜부터 다시 그려진다
+    renderCombo();
+    document.getElementById('cHist').scrollTop = 0;
+    return;
+  }
+  if (a === 'mprev' || a === 'mnext') {
+    const d = parseDay(cMonth); d.setMonth(d.getMonth() + (a === 'mprev' ? -1 : 1)); cMonth = dayOf(d); renderCombo(); return;
+  }
+  if (a === 'cadd') { cAdding ? closeAdd() : openAdd(); return; }
+  if (a === 'edit') { startEdit(b.closest('[data-id]').dataset.id); return; }
+  if (a === 'dpOpen') { cPickOpen = !cPickOpen; cPickMonth = (cDue || today()).slice(0, 8) + '01'; renderCombo(); focusNew(); return; }
+  if (a === 'dpPrev' || a === 'dpNext') {
+    const d = parseDay(cPickMonth); d.setMonth(d.getMonth() + (a === 'dpPrev' ? -1 : 1)); cPickMonth = dayOf(d); renderCombo(); focusNew(); return;
+  }
+  if (a === 'dpPick') { cDue = cDue === b.dataset.day ? '' : b.dataset.day; cPickOpen = false; renderCombo(); focusNew(); return; }
+  onAction(e);
+});
+
+// ---- 카드 안에서 바로 추가 ----
+const focusNew = () => { const i = C.querySelector('.c-new-title'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+function openAdd() { commitEdit(); cAdding = true; cDraft = ''; cDue = addDays(today(), 1); renderCombo(); focusNew(); }
+// ---- 남은 할 일 수정 ----
+function startEdit(id) {
+  commitEdit();                       // 다른 줄을 수정 중이었으면 먼저 저장
+  if (cAdding) { cAdding = false; cPickOpen = false; }
+  const it = items.find(i => i.id === id); if (!it || it.completedAt) return;
+  cEditId = id; cDraft = it.title; cDue = it.dueOn || ''; cPickOpen = false;
+  renderCombo(); focusNew();
+}
+// 저장: 제목이 비어 있으면 바꾸지 않음. 마감일은 지난 날짜도 그대로 유지 (이미 지난 할 일을 고칠 수 있게)
+function commitEdit() {
+  if (!cEditId) return;
+  const it = items.find(i => i.id === cEditId), title = cDraft.trim();
+  if (it && title && (it.title !== title || (it.dueOn || '') !== cDue)) { it.title = title; it.dueOn = cDue || null; save(); }
+  cancelEdit(false);
+}
+function cancelEdit(rerender = true) { cEditId = null; cDraft = ''; cPickOpen = false; if (rerender) render(); }
+function closeAdd() { cAdding = false; cDraft = ''; cPickOpen = false; renderCombo(); }
+C.addEventListener('input', e => {
+  if (e.target.classList.contains('c-new-title')) cDraft = e.target.value;
+});
+// Enter 로 추가. 입력칸이 2개(제목+날짜)인 폼은 브라우저가 Enter 자동 제출을 안 해서 직접 처리.
+// 한글 조합 중(isComposing) Enter 는 글자 확정용이라 무시.
+C.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && cPickOpen) { cPickOpen = false; renderCombo(); focusNew(); return; }
+  if (e.key === 'Escape' && cEditId) { cancelEdit(); return; }
+  if (e.key === 'Escape' && cAdding) closeAdd();
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.closest('.c-new')) { e.preventDefault(); submitNew(); }
+});
+C.addEventListener('submit', e => e.preventDefault());
+C.addEventListener('scroll', () => updateFades(), true);
+C.addEventListener('scroll', e => { if (cPickOpen && e.target.classList?.contains('c-list')) { cPickOpen = false; renderCombo(); focusNew(); } }, true);
+// 패널이 활성 상태(마지막으로 패널 안을 클릭함, 처음 열었을 때도 활성)에서 Enter → ＋추가 없이 바로 입력 줄 열기
+// 입력칸에서 누른 Enter(추가·수정 저장)는 위 핸들러가 처리하고 preventDefault 하므로 여기서는 건너뜀
+let comboActive = true;
+document.addEventListener('pointerdown', e => { comboActive = C.contains(e.target); }, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+  if (!comboActive || C.style.display === 'none' || cAdding || cEditId) return;
+  if (e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault(); openAdd();
+});
+function submitNew() {
+  if (cEditId) { commitEdit(); render(); return; }
+  const title = cDraft.trim(); if (!title) return;
+  const dueOn = cDue && cDue < today() ? today() : (cDue || null);
+  items.push({ id: crypto.randomUUID(), title, createdOn: today(), dueOn, completedAt: null });
+  save();
+  cDraft = '';           // 입력 줄은 열어 둔 채로 다음 할 일을 이어서 입력
+  render(); focusNew();
+}
+// 빈 채로 입력 줄 밖을 누르면 닫힘
+C.addEventListener('focusout', e => {
+  if (!e.target.closest('.c-new')) return;
+  const editing = cEditId;
+  setTimeout(() => {
+    if (editing && cEditId === editing && !cPickOpen && !C.querySelector('.c-new')?.contains(document.activeElement)) { commitEdit(); render(); return; }
+    if (cAdding && !cPickOpen && !cDraft.trim() && !C.querySelector('.c-new')?.contains(document.activeElement)
+                         && !document.activeElement?.closest?.('[data-act=cadd]')) closeAdd();
+  }, 150);
+});
+pop.addEventListener('click', onAction);
+
+document.getElementById('sizeTabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  size = b.dataset.size;
+  document.querySelectorAll('#sizeTabs button').forEach(x => x.classList.toggle('on', x === b));
+  C.style.display = size === 'combo' ? '' : 'none';
+  W.style.display = size === 'combo' ? 'none' : '';
+  if (size !== 'combo') renderWidget();
+};
+
+const dueIn = document.getElementById('due'), hasDue = document.getElementById('hasDue'), createdIn = document.getElementById('created');
+dueIn.value = addDays(today(), 1);
+hasDue.onchange = () => dueIn.disabled = !hasDue.checked;
+createdIn.onchange = () => { createdIn.dataset.touched = '1'; dueIn.min = createdIn.value; };
+document.getElementById('addForm').onsubmit = e => {
+  e.preventDefault();
+  const title = titleIn.value.trim(); if (!title) return;
+  const createdOn = createdIn.value || today();
+  let dueOn = hasDue.checked ? dueIn.value || null : null;
+  if (dueOn && dueOn < createdOn) dueOn = createdOn;
+  items.push({ id: crypto.randomUUID(), title, createdOn, dueOn, completedAt: null });
+  save(); titleIn.value = ''; delete createdIn.dataset.touched; render();
+};
+
+let toastTimer;
+function toast(msg, undo = true) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastUndo').style.display = undo ? '' : 'none';
+  t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+document.getElementById('toastUndo').onclick = () => { if (lastDone) reopen(lastDone); document.getElementById('toast').classList.remove('show'); };
+
+const shift = n => { offset = n === 0 ? 0 : offset + n; cSel = cMonth = null; dueIn.value = addDays(today(), 1); render(); };
+document.getElementById('dPrev').onclick = () => shift(-1);
+document.getElementById('dNext').onclick = () => shift(1);
+document.getElementById('dReset').onclick = () => shift(0);
+document.getElementById('reset').onclick = () => { items = sample(); save(); render(); };
+document.getElementById('clear').onclick = () => { items = []; save(); render(); };
+
+// ---------- 글꼴 ----------
+// 손글씨 글꼴은 같은 px 에서도 작게 보여서, 레이아웃은 그대로 두고 글자만 키운다(size-adjust).
+// 구글 폰트 CSS 를 받아 @font-face 마다 size-adjust 를 넣은 별칭 글꼴('… Adj')을 만든다.
+// ---------- 공휴일 ----------
+// 나라 감지: 브라우저 언어의 지역(ko-KR → KR) → 없으면 시간대 → 기본 KR
+const TZ_COUNTRY = { 'Asia/Seoul': 'KR', 'Asia/Tokyo': 'JP', 'America/New_York': 'US', 'America/Los_Angeles': 'US', 'America/Chicago': 'US',
+  'Europe/London': 'GB', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Asia/Shanghai': 'CN', 'Asia/Taipei': 'TW', 'Asia/Singapore': 'SG', 'Australia/Sydney': 'AU' };
+function detectCountry() {
+  for (const l of navigator.languages || [navigator.language]) {
+    try { const r = new Intl.Locale(l).maximize().region; if (r) return { code: r, how: `언어 ${l}` }; } catch {}
+  }
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return { code: TZ_COUNTRY[tz] || 'KR', how: TZ_COUNTRY[tz] ? `시간대 ${tz}` : '기본값' };
+}
+const detected = detectCountry();
+let country = new URLSearchParams(location.search).get('country') || localStorage.getItem('todo-widget-country') || detected.code;
+// 오프라인 대비 내장 데이터 (대한민국 2026, 대체공휴일 포함)
+const BUILTIN = { 'KR-2026': [{"date": "2026-01-01", "name": "새해"}, {"date": "2026-02-16", "name": "설날"}, {"date": "2026-02-17", "name": "설날"}, {"date": "2026-02-18", "name": "설날"}, {"date": "2026-03-02", "name": "3·1절"}, {"date": "2026-05-01", "name": "노동절"}, {"date": "2026-05-05", "name": "어린이날"}, {"date": "2026-05-25", "name": "부처님 오신 날"}, {"date": "2026-06-03", "name": "지방 선거일"}, {"date": "2026-06-06", "name": "현충일"}, {"date": "2026-07-17", "name": "제헌절"}, {"date": "2026-08-17", "name": "광복절"}, {"date": "2026-09-24", "name": "추석"}, {"date": "2026-09-25", "name": "추석"}, {"date": "2026-09-26", "name": "추석"}, {"date": "2026-10-05", "name": "개천절"}, {"date": "2026-10-09", "name": "한글날"}, {"date": "2026-12-25", "name": "크리스마스"}] };
+const holCache = {}; // 'KR-2026' → { 'yyyy-MM-dd': 이름 }
+function holidayOf(day) {
+  const key = `${country}-${day.slice(0, 4)}`;
+  if (!(key in holCache)) loadHolidays(country, day.slice(0, 4));
+  return holCache[key]?.[day] || null;
+}
+// 한국 고정 공휴일 (양력). Nager.Date 는 주말과 겹치면 원래 날짜를 빼고 대체공휴일에 같은 이름만 붙여 두므로 보정한다.
+// 예) 2026-08-15(토) 광복절 → 데이터에는 08-17 "광복절" 만 있음 → 08-15 "광복절" + 08-17 "대체공휴일(광복절)"
+const KR_FIXED = { '01-01': '새해', '03-01': '3·1절', '05-05': '어린이날', '06-06': '현충일', '07-17': '제헌절',
+                   '08-15': '광복절', '10-03': '개천절', '10-09': '한글날', '12-25': '크리스마스' };
+// 음력 공휴일은 날짜가 매년 달라 자동 보정이 안 되므로 연도별로 확인한 값을 덮어쓴다 (출처: 한국천문연구원 월력요항)
+// 실제 앱은 공공데이터포털 "특일 정보" API(한국천문연구원 제공)를 한국 공휴일의 기준 데이터로 쓴다.
+const KR_OVERRIDE = {
+  2026: { '2026-05-24': '부처님 오신 날', '2026-05-25': '대체공휴일(부처님 오신 날)' },
+};
+function fixKR(y, list) {
+  const fixedName = Object.fromEntries(Object.entries(KR_FIXED).map(([md, n]) => [n, `${y}-${md}`]));
+  const m = {};
+  const put = (d, n) => { m[d] = m[d] && m[d] !== n ? `${m[d]} · ${n}` : n; };
+  list.forEach(({ date, name }) => {
+    const orig = fixedName[name];
+    put(date, orig && orig !== date ? `대체공휴일(${name})` : name);
+  });
+  // 고정 공휴일 원래 날짜는 항상 표시 (단, 제헌절은 데이터에 있을 때만 — 연도별로 공휴일 여부가 달라서)
+  Object.entries(KR_FIXED).forEach(([md, n]) => {
+    if (n === '제헌절' && !list.some(h => h.name === n)) return;
+    const d = `${y}-${md}`; if (!m[d]?.includes(n)) put(d, n);
+  });
+  Object.assign(m, KR_OVERRIDE[y] || {});
+  return m;
+}
+function loadHolidays(c, y) {
+  const key = `${c}-${y}`;
+  holCache[key] = null; // 요청 중
+  const norm = list => c === 'KR' ? fixKR(y, list)
+    : list.reduce((m, h) => (m[h.date] = m[h.date] ? `${m[h.date]} · ${h.name}` : h.name, m), {});
+  const saved = localStorage.getItem('hol2-' + key);
+  if (saved) { holCache[key] = JSON.parse(saved); return; }
+  if (BUILTIN[key]) holCache[key] = norm(BUILTIN[key]);
+  fetch(`https://date.nager.at/api/v3/PublicHolidays/${y}/${c}`)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(list => {
+      // 지역 한정 공휴일(counties 있음)은 제외. 한국은 현지 이름, 그 외는 영어 이름
+      const m = norm(list.filter(h => !h.counties).map(h => ({ date: h.date, name: c === 'KR' ? h.localName : h.name })));
+      holCache[key] = m; localStorage.setItem('hol2-' + key, JSON.stringify(m));
+      if (c === country) renderCombo();
+    })
+    .catch(() => { holCache[key] ||= {}; });
+}
+const COUNTRIES = ['KR', 'US', 'JP', 'GB', 'DE', 'FR', 'CN', 'TW', 'SG', 'AU', 'CA', 'VN'];
+function renderCountryUI() {
+  const dn = new Intl.DisplayNames(['ko'], { type: 'region' });
+  document.getElementById('countryInfo').textContent = `자동 감지: ${dn.of(detected.code)} (${detected.how})`;
+  const list = COUNTRIES.includes(country) ? COUNTRIES : [country, ...COUNTRIES];
+  document.getElementById('countrySel').innerHTML = list.map(c => `<option value="${c}" ${c === country ? 'selected' : ''}>${dn.of(c)}</option>`).join('');
+}
+// 언어: 한국이면 한국어, 그 외 나라는 영어
+function setLang() {
+  lang = country === 'KR' ? 'ko' : 'en';
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = tr(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = tr(el.dataset.i18nPh));
+}
+document.getElementById('countrySel').onchange = e => {
+  country = e.target.value; localStorage.setItem('todo-widget-country', country);
+  setLang(); render();
+};
+renderCountryUI();
+setLang();
+if (!items) { items = APP ? [] : sample(); save(); }   // 실제 앱은 빈 목록으로 시작
+
+const FONTS = [
+  { key: 'pen',    name: '나눔손글씨 펜', g: 'Nanum Pen Script', adj: 150, ls: '0' },
+  { key: 'gaegu',  name: '개구',          g: 'Gaegu',            adj: 118, ls: '-0.04em' },
+  { key: 'melody', name: '하이멜로디',    g: 'Hi Melody',        adj: 120, ls: '0' },
+  { key: 'poor',   name: '푸어스토리',    g: 'Poor Story',       adj: 108, ls: '-0.02em' },
+  { key: 'gowun',  name: '고운돋움',      g: 'Gowun Dodum',      adj: 100, ls: '0' },
+  { key: 'system', name: '기본(시스템)',  g: null },
+];
+const loaded = {};
+async function loadAdjusted(f) {
+  if (APP) return;   // 앱은 고운돋움을 내장 (네트워크 안 씀)
+  if (!f.g || loaded[f.key]) return;
+  loaded[f.key] = true;
+  try {
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(f.g)}${f.key === 'gaegu' ? ':wght@400;700' : ''}&display=swap`)).text();
+    const st = document.createElement('style');
+    st.textContent = css.replaceAll(`font-family: '${f.g}';`, `font-family: '${f.g} Adj'; size-adjust: ${f.adj}%;`);
+    document.head.appendChild(st);
+  } catch { loaded[f.key] = 'fail'; }
+}
+let fontKey = APP ? 'gowun' : new URLSearchParams(location.search).get('font') || localStorage.getItem('todo-widget-font') || 'gowun';
+function applyFont() {
+  const f = FONTS.find(x => x.key === fontKey) || FONTS[0];
+  loadAdjusted(f);
+  const fam = f.g ? `'${f.g} Adj', '${f.g}', sans-serif` : 'inherit';
+  document.querySelectorAll('.ui-font').forEach(el => {
+    el.style.setProperty('--ui-font', fam);
+    el.style.setProperty('--ls', f.ls || 'normal');
+  });
+  document.getElementById('fontPick').innerHTML = FONTS.map(x =>
+    `<button data-font="${x.key}" class="${x.key === fontKey ? 'on' : ''}" style="font-family:${x.g ? `'${x.g} Adj','${x.g}'` : 'inherit'}">${x.name}</button>`).join('');
+}
+FONTS.forEach(loadAdjusted); // 버튼 미리보기용으로 전부 미리 받아 둔다
+document.getElementById('fontPick').onclick = e => {
+  const b = e.target.closest('[data-font]'); if (!b) return;
+  fontKey = b.dataset.font; localStorage.setItem('todo-widget-font', fontKey); applyFont();
+};
+const _render = render;
+render = function () { _render(); applyFont(); };
+applyFont();
+
+const tick = () => document.getElementById('clock').textContent =
+  new Date().toLocaleString(tr('locale'), { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+tick(); setInterval(tick, 30000);
+render();
+// 공유용 바로가기: index.html#todo, #history → 앱 팝오버를 열어 둔 상태로 시작
+if (location.hash === '#todo' || location.hash === '#history') { openPop(false); setTab(location.hash.slice(1)); }
+
+// ---------- 맥 앱 모드 ----------
+if (APP) {
+  // 내장 글꼴 (OFL) — 앱 번들 안 GowunDodum-Regular.ttf
+  const st = document.createElement('style');
+  st.textContent = "@font-face { font-family: 'Gowun Dodum Adj'; src: url('GowunDodum-Regular.ttf'); }";
+  document.head.appendChild(st);
+  // 창 높이를 패널 높이에 맞춤
+  new ResizeObserver(() => native({ type: 'size', h: Math.ceil(C.getBoundingClientRect().height) })).observe(C);
+  // 빈 곳을 잡고 끌면 창 이동
+  C.addEventListener('mousedown', e => {
+    if (e.button === 0 && !e.target.closest('button, input, select, textarea, a, label, [data-act], .row, .dp, .c-new, .c-list, .c-day-list')) native({ type: 'drag' });
+  });
+  // 자정이 지나면 오늘 기준으로 다시 그림 (보고 있던 날이 '오늘'이었으면 새 오늘로)
+  let lastDay = today();
+  setInterval(() => {
+    const t = today(); if (t === lastDay) return;
+    if (cSel === lastDay) { cSel = t; cMonth = t.slice(0, 8) + '01'; }
+    lastDay = t; render();
+  }, 30000);
+  native({ type: 'ready' });
+}
+</script>
+</body>
+</html>

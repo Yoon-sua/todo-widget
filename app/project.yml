@@ -1,0 +1,71 @@
+# XcodeGen 프로젝트 정의 — `brew install xcodegen && xcodegen` 으로 TodoWidget.xcodeproj 를 만든다.
+# 배포 전에 DEVELOPMENT_TEAM / BUNDLE_PREFIX 를 본인(회사) 값으로 바꿀 것.
+name: TodoWidget
+options:
+  deploymentTarget:
+    macOS: "14.0"   # 인터랙티브 위젯(App Intents 버튼)은 macOS 14 Sonoma 이상
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: "XXXXXXXXXX"
+    BUNDLE_PREFIX: com.example.todowidget
+    APP_GROUP: $(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX)
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES   # 공증(notarization) 필수 조건
+
+packages:
+  TodoCore:
+    path: Packages/TodoCore
+
+targets:
+  TodoWidget:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    dependencies:
+      - package: TodoCore
+      - target: TodoWidgetExtension
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 할 일
+        LSUIElement: true            # Dock 아이콘 없이 메뉴 막대에만
+        AppGroupIdentifier: $(APP_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [todowidget]
+    entitlements:
+      path: App/TodoWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX)
+
+  TodoWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources: [Widget, Shared]
+    dependencies:
+      - package: TodoCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: 할 일
+        AppGroupIdentifier: $(APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/TodoWidgetExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).widget
