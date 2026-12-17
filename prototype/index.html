@@ -90,23 +90,31 @@
   /* 카드 안 바로 추가 줄 */
   .c-new { background: #fff; border-radius: 8px; padding: 4px 8px; margin: 0 -8px; box-shadow: 0 0 0 1px #e2e2e2; }
   .c-new .chk.ghost { border-style: dashed; cursor: default; }
-  .c-new-title { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; padding: 2px 0; }
+  .c-new-title { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14.5px; padding: 2px 0; }
+  .combo .row { align-items: flex-start; }
+  .combo .row .title { white-space: normal; overflow: visible; word-break: keep-all; overflow-wrap: anywhere; line-height: 20px; }
+  .combo .row .chk, .combo .row .ck { margin-top: 2px; }
+  .combo .badge { font-size: 11.5px; }
+  .combo .row .badge, .combo .c-new-due { margin-top: 1.5px; }
+  .combo .c-day-list .row .time { line-height: 20px; }
+  textarea.c-new-title { resize: none; overflow: hidden; line-height: 20px; padding: 0; height: 20px; display: block;
+                         word-break: keep-all; overflow-wrap: anywhere; }
   .c-new-title::placeholder { color: #bbb; }
   .c-new { position: relative; }
   .c-list .title.editable { cursor: text; border-radius: 4px; }
   .c-list .title.editable:hover { background: rgba(0,0,0,.05); }
-  .c-new-due { border: 0; background: #f3f3f3; border-radius: 6px; font: inherit; font-size: 11px; color: #555; padding: 2px 8px; white-space: nowrap; }
+  .c-new-due { border: 0; background: #f3f3f3; border-radius: 6px; font: inherit; font-size: 12px; color: #555; padding: 2px 8px; white-space: nowrap; }
   .c-new-due:hover, .c-new-due.open { background: #111; color: #fff; }
   .c-new-due.none { color: #aaa; }
   /* 마감일 선택 (브라우저 기본 날짜창 대신 패널과 같은 모양) */
   .dp { position: absolute; z-index: 5; width: 236px; background: #fff; border-radius: 14px;
         box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.05); padding: 12px; cursor: default; }
-  .dp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 4px; font-size: 13px; font-weight: 600; }
+  .dp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 4px; font-size: 14.5px; font-weight: 600; }
   .dp-head button { border: 0; background: none; color: #999; font-size: 15px; padding: 0 6px; }
   .dp-head button:hover { color: #111; }
   .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
-  .dp-grid .wd { font-size: 10px; color: #aaa; padding: 2px 0 3px; }
-  .dp-grid .d { border: 0; background: none; padding: 0; height: 29px; font: inherit; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .dp-grid .wd { font-size: 11px; color: #aaa; padding: 2px 0 3px; }
+  .dp-grid .d { border: 0; background: none; padding: 0; height: 29px; font: inherit; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
   .dp-grid .d > span { display: inline-block; width: 25px; height: 25px; line-height: 25px; border-radius: 50%; }
   .dp-grid .d:hover > span { background: #eee; }
   .dp-grid .d.other { color: #ccc; }
@@ -117,7 +125,7 @@
   .dp-grid .d.sel > span { background: #111 !important; color: #fff; font-weight: 700; }
   /* 결합형 패널: 위 = 할 일 카드, 아래 = 캘린더 (참고 레이아웃) */
   .combo { width: 340px; background: #fff; border-radius: 18px; box-shadow: 0 10px 34px rgba(0,0,0,.28);
-           padding: 12px 14px 14px; display: flex; flex-direction: column; font-size: 13px;
+           padding: 12px 14px 14px; display: flex; flex-direction: column; font-size: 14.5px;
            /* 위젯은 크기가 정해진 창: 내용이 길면 화면이 아니라 위젯 안에서 스크롤 */
            max-height: calc(100vh - 26px - 28px * 2 - 40px); overflow-y: auto; overscroll-behavior: contain; }
   .combo > * { flex-shrink: 0; }
@@ -128,25 +136,30 @@
   .c-list::-webkit-scrollbar-track, .c-hist .c-day-list::-webkit-scrollbar-track { background: transparent; }
   .combo::-webkit-scrollbar-thumb, .c-list::-webkit-scrollbar-thumb, .c-hist .c-day-list::-webkit-scrollbar-thumb { background: transparent; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
   .combo:hover::-webkit-scrollbar-thumb, .c-list:hover::-webkit-scrollbar-thumb, .c-hist .c-day-list:hover::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.22); }
-  .c-bar { display: flex; justify-content: flex-end; gap: 12px; font-size: 11px; color: #999; padding: 2px 2px 8px; }
+  .c-bar { display: flex; justify-content: flex-end; gap: 12px; font-size: 12px; color: #999; padding: 2px 2px 8px; }
   .c-bar b { color: var(--text); font-weight: 600; }
+  .c-update { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+              background: #111; color: #fff; border-radius: 10px; padding: 7px 8px 7px 12px; font-size: 13px; }
+  .c-update button { border: 0; border-radius: 6px; background: #fff; color: #111; font: inherit; font-size: 12.5px; padding: 3px 10px; }
+  .c-update button:hover { background: #ddd; }
+  .c-update-busy { color: #aaa; font-size: 12.5px; padding-right: 4px; }
   .c-card { background: #f3f3f3; border-radius: 14px; padding: 13px 14px 11px; display: flex; flex-direction: column; gap: 6px; }
-  .c-card .k { font-size: 11px; color: #888; }
+  .c-card .k { font-size: 12px; color: #888; }
   .c-head { display: flex; align-items: flex-start; justify-content: space-between; } /* 추가 버튼은 카드 오른쪽 맨 위 */
-  .c-big { font-size: 30px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
-  .c-big small { font-size: 12px; font-weight: 500; color: #888; margin-left: 2px; letter-spacing: 0; }
+  .c-big { font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .c-big small { font-size: 13px; font-weight: 500; color: #888; margin-left: 2px; letter-spacing: 0; }
   .c-list.scroll-fade, .c-list { margin: 4px -8px 0; padding: 1px 8px; display: flex; flex-direction: column; gap: 4px;
             max-height: 168px; overflow-y: auto; overscroll-behavior: contain; } /* 남은 할 일: 최대 7줄, 넘으면 스크롤 */
   .c-list > * { flex-shrink: 0; }
-  .c-list .row { font-size: 13px; }
-  .c-head .addbtn { border: 1px solid #111; background: #fff; border-radius: 7px; padding: 2px 10px; font-size: 11.5px; }
+  .c-list .row { font-size: 14.5px; }
+  .c-head .addbtn { border: 1px solid #111; background: #fff; border-radius: 7px; padding: 2px 10px; font-size: 12.5px; }
   .c-month { display: flex; align-items: center; gap: 8px; padding: 10px 2px 4px; }
   .c-month .nav { border: 0; background: none; color: #999; font-size: 15px; padding: 0 4px; }
-  .c-month .ym { font-weight: 600; font-size: 14px; }
+  .c-month .ym { font-weight: 600; font-size: 15.5px; }
   .c-month .ym { margin-right: auto; } /* ‹ 2026. 12 ………… › */
   .c-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; row-gap: 2px; }
-  .c-grid .wd { font-size: 10.5px; color: #aaa; padding: 2px 0 4px; }
-  .c-grid .d { position: relative; border: 0; background: none; height: 38px; padding: 2px 0 0; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+  .c-grid .wd { font-size: 11.5px; color: #aaa; padding: 2px 0 4px; }
+  .c-grid .d { position: relative; border: 0; background: none; height: 38px; padding: 2px 0 0; font-size: 14.5px; color: var(--text); font-variant-numeric: tabular-nums;
                 display: flex; flex-direction: column; align-items: center; }
   .c-grid .d > span:first-child { display: inline-block; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; }
   .c-grid .d:hover > span:first-child { background: #eee; }
@@ -155,7 +168,7 @@
   .c-grid .d.other.sun { color: #f0b5b0; }
   .c-grid .d.hol { color: #e0453a; }
   .c-grid .d.other.hol { color: #f0b5b0; }
-  .c-day-head .hol-name { color: #e0453a; font-weight: 400; font-size: 12px; margin-left: 4px; }
+  .c-day-head .hol-name { color: #e0453a; font-weight: 400; font-size: 13px; margin-left: 4px; }
   .c-grid .d.today > span:first-child { box-shadow: inset 0 0 0 1.5px #111; font-weight: 700; }
   .c-grid .d.sel > span:first-child { background: #111 !important; color: #fff; font-weight: 700; }
   /* 점은 숫자 원 아래에 따로 한 줄 (원과 겹치지 않게) */
@@ -163,24 +176,24 @@
   .c-grid .dots i { width: 4px; height: 4px; }
   /* 선택한 날짜 상세 — 단순 목록 */
   .c-day { border-top: 1px solid #ececec; margin-top: 8px; padding-top: 12px; }
-  .c-day-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .c-day-head .cnt { font-size: 11px; font-weight: 400; color: #aaa; }
+  .c-day-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+  .c-day-head .cnt { font-size: 12px; font-weight: 400; color: #aaa; }
   .c-day-list { display: flex; flex-direction: column; }
-  .c-day-list .row { padding: 5px 0; gap: 9px; }
-  .c-day-list .row .time { margin-left: auto; font-size: 11px; color: #bbb; }
+  .c-day-list .row { padding: 5px 0; gap: 9px; font-size: 14.5px; }
+  .c-day-list .row .time { margin-left: auto; font-size: 12px; color: #bbb; }
   .c-day-list .row.done .title { color: #999; }
-  .ck { display: inline-block; width: 16px; text-align: center; color: #bbb; font-size: 12px; flex: none; } /* 완료 표시: 기록 목록·오늘 완료 공통 */
-  .c-empty { color: #bbb; font-size: 12px; padding: 5px 0; }
+  .ck { display: inline-block; width: 16px; text-align: center; color: #bbb; font-size: 13px; flex: none; } /* 완료 표시: 기록 목록·오늘 완료 공통 */
+  .c-empty { color: #bbb; font-size: 13px; padding: 5px 0; }
   .c-add { display: flex; align-items: center; gap: 9px; padding: 5px 0 0; }
   .c-add .plus-ic { width: 16px; text-align: center; color: #bbb; font-size: 15px; }
-  .c-add input { flex: 1; border: 0; padding: 4px 0; font: inherit; font-size: 13px; background: none; outline: none; }
+  .c-add input { flex: 1; border: 0; padding: 4px 0; font: inherit; font-size: 14.5px; background: none; outline: none; }
   .c-add input::placeholder { color: #bbb; }
   .c-hist { position: relative; border-top: 1px solid #ececec; margin-top: 8px; padding-top: 2px;
             height: 200px; display: flex; flex-direction: column; } /* 기록: 높이 고정(날짜 줄+5줄) */
   .c-hist > .c-day { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .c-hist .c-day-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }  /* 목록만 스크롤 */
   .c-hist .c-day:first-child { border-top: 0; margin-top: 0; }
-  .c-day-list .undo3 { display: none; margin-left: auto; border: 0; background: none; padding: 0; font-size: 11px; color: #888; }
+  .c-day-list .undo3 { display: none; margin-left: auto; border: 0; background: none; padding: 0; font-size: 12px; color: #888; }
   .c-day-list .row:hover .time { display: none; }
   .c-day-list .row:hover .undo3 { display: inline; }
   .c-day-list .undo3:hover { color: #111; }
@@ -338,6 +351,7 @@ const short = s => { const d = parseDay(s); return `${d.getMonth() + 1}/${d.getD
 let lang = 'ko';
 const I18N = {
   ko: {
+    newVer: v => `새 버전 ${v}`, updateBtn: '업데이트', updating: '업데이트 중…', updateFail: '업데이트 실패 · 다시 시도',
     locale: 'ko-KR', todo: '할 일', log: '기록', remaining: '남은 할 일', dueToday: n => ` · 오늘까지 ${n}개`, unit: '개',
     newPh: '할 일 입력 후 Enter', dueTitle: '마감일 (비우면 마감 없음)',
     complete: '완료', allDone: '할 일을 모두 끝냈어요 🎉', more: n => `외 ${n}개`, doneToday: n => `오늘 완료 ${n}`,
@@ -351,6 +365,7 @@ const I18N = {
     editTip: '눌러서 수정', dueLabel: d => `마감 ${d}`, noDue: '마감 없음',
   },
   en: {
+    newVer: v => `New version ${v}`, updateBtn: 'Update', updating: 'Updating…', updateFail: 'Update failed · Retry',
     locale: 'en-US', todo: 'To-do', log: 'Log', remaining: 'Remaining', dueToday: n => ` · ${n} due today`, unit: ' tasks',
     newPh: 'New task, press Enter', dueTitle: 'Due date (leave empty for none)',
     complete: 'Complete', allDone: 'All done 🎉', more: n => `+${n} more`, doneToday: n => `Done today ${n}`,
@@ -516,6 +531,9 @@ function datePicker() {
   }
   return h + `</div></div>`;
 }
+// 맥 앱이 호출: setUpdate('1.0.1') / setUpdate('1.0.1', 'busy' | 'fail') / setUpdate(null)
+let updateInfo = null;
+window.setUpdate = (v, state = '') => { updateInfo = v ? { v, state } : null; renderCombo(); };
 let cMonth = null, cSel = new URLSearchParams(location.search).get('day'); // ?day=2026-12-16 으로 시작 날짜 지정 가능
 
 function renderCombo() {
@@ -530,7 +548,11 @@ function renderCombo() {
   const urgent = act.filter(i => i.dueOn && i.dueOn <= t).length;
 
   // 위: 할 일 카드
-  let h = `<div class="c-card">
+  // 새 버전 알림 (맥 앱이 GitHub 릴리스를 확인해서 알려 줌)
+  let h = updateInfo ? `<div class="c-update"><span>${tr('newVer', updateInfo.v)}</span>${
+    updateInfo.state === 'busy' ? `<span class="c-update-busy">${tr('updating')}</span>`
+    : `<button data-act="update">${updateInfo.state === 'fail' ? tr('updateFail') : tr('updateBtn')}</button>`}</div>` : '';
+  h += `<div class="c-card">
     <div class="c-head">
       <div><div class="k">${tr('remaining')}${urgent ? tr('dueToday', urgent) : ''}</div><div class="c-big">${act.length}<small>${tr('unit')}</small></div></div>
       <button class="addbtn" data-act="cadd">${cAdding ? tr('close') : tr('add')}</button>
@@ -539,7 +561,7 @@ function renderCombo() {
   // ＋ 추가를 누르면 목록 맨 위에 입력 줄이 생긴다 (팝업 없이 바로 입력)
   // 입력 줄: 추가(맨 위)와 수정(그 할 일 자리)이 같은 모양
   const editRow = () => `<form class="row c-new${cEditId ? ' c-edit' : ''}" data-form="cnew"><span class="chk ghost"></span>
-      <input class="c-new-title" placeholder="${tr('newPh')}" value="${esc(cDraft)}" autocomplete="off">
+      <textarea class="c-new-title" rows="1" placeholder="${tr('newPh')}" autocomplete="off">${esc(cDraft)}</textarea>
       <button type="button" class="c-new-due${cDue ? '' : ' none'}${cPickOpen ? ' open' : ''}" data-act="dpOpen" title="${tr('dueTitle')}">${cDue ? tr('dueLabel', short(cDue)) : tr('noDue')}</button>
       </form>`;
   if (cAdding) h += editRow();
@@ -596,6 +618,7 @@ function renderCombo() {
   const l = el.querySelector('.c-list'), hl = el.querySelector('#cHist .c-day-list');
   if (l) l.scrollTop = keepList;
   if (hl) hl.scrollTop = keepHist;
+  el.querySelectorAll('.c-new-title').forEach(fitTitle);
   updateFades();
   if (cPickOpen) placePicker();
 }
@@ -643,6 +666,7 @@ function onAction(e) {
   if (act === 'new') { e.stopPropagation(); openPop(true); }
   if (act === 'done') complete(id, row);
   if (act === 'reopen') { reopen(id); toast(tr('reopened'), false); }
+  if (act === 'update') { native({ type: 'update' }); setUpdate(updateInfo.v, 'busy'); }
   if (act === 'delete') { items = items.filter(i => i.id !== id); save(); render(); }
 }
 W.addEventListener('click', onAction);
@@ -672,6 +696,8 @@ C.addEventListener('click', e => {
 });
 
 // ---- 카드 안에서 바로 추가 ----
+// 입력칸도 긴 제목이면 줄바꿈해서 아래로 늘어남
+const fitTitle = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
 const focusNew = () => { const i = C.querySelector('.c-new-title'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
 function openAdd() { commitEdit(); cAdding = true; cDraft = ''; cDue = addDays(today(), 1); renderCombo(); focusNew(); }
 // ---- 남은 할 일 수정 ----
@@ -692,7 +718,10 @@ function commitEdit() {
 function cancelEdit(rerender = true) { cEditId = null; cDraft = ''; cPickOpen = false; if (rerender) render(); }
 function closeAdd() { cAdding = false; cDraft = ''; cPickOpen = false; renderCombo(); }
 C.addEventListener('input', e => {
-  if (e.target.classList.contains('c-new-title')) cDraft = e.target.value;
+  if (e.target.classList.contains('c-new-title')) {
+    if (/\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' ');   // 붙여넣은 줄바꿈은 공백으로
+    cDraft = e.target.value; fitTitle(e.target);
+  }
 });
 // Enter 로 추가. 입력칸이 2개(제목+날짜)인 폼은 브라우저가 Enter 자동 제출을 안 해서 직접 처리.
 // 한글 조합 중(isComposing) Enter 는 글자 확정용이라 무시.

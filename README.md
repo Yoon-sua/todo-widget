@@ -30,6 +30,8 @@ curl -fsSL https://raw.githubusercontent.com/Yoon-sua/todo-widget/main/install.s
 
 메뉴 막대의 체크리스트 아이콘: 위젯 보이기/숨기기 · 항상 위에 표시 · 위치 초기화 · **로그인 시 자동 실행** · 데이터 폴더 열기 · 업데이트 확인 · 종료
 
+**업데이트**: 새 버전이 나오면 위젯 맨 위에 **[업데이트]** 버튼이 뜹니다. 누르면 받아서 다시 실행까지 자동 (데이터는 그대로). 실행할 때와 6시간마다 확인하고, 메뉴의 '업데이트 확인…'으로 바로 확인할 수도 있습니다.
+
 데이터는 이 Mac 에만 저장됩니다: `~/Library/Application Support/TodoWidget/data.json`
 
 ### 삭제
@@ -48,6 +50,7 @@ rm -rf ~/Library/Application\ Support/TodoWidget   # 데이터까지 지우려�
 | `prototype/index.html` | 위젯 화면 (HTML 프로토타입). 브라우저로 열면 체험용, 앱 안에서는 실제 화면 |
 | `prototype/check.mjs` | 화면 동작 자동 점검 (헤드리스 Chrome) — `node prototype/check.mjs "$PWD/prototype/index.html"` |
 | `mac/Sources/main.swift` | 맥 앱 껍데기: 테두리 없는 바탕화면 창, 데이터 저장, 메뉴 막대 메뉴 |
+| `mac/Sources/Updater.swift` | 자동 업데이트: GitHub 최신 릴리스 확인 → zip 받아 제자리 교체 → 다시 실행 |
 | `mac/Resources` | 내장 글꼴(고운돋움, SIL OFL), 앱 아이콘 |
 | `scripts/build-mac.sh` | 앱 빌드 → `dist/` 에 `.app`, `.dmg`, `.zip` (Xcode 없이 Command Line Tools 만으로) |
 | `install.sh` | 한 줄 설치 스크립트 (최신 릴리스 zip 을 받아 설치) |

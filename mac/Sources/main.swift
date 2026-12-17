@@ -63,6 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var web: WidgetWebView!
     var statusItem: NSStatusItem!
     var lastMouseDown: NSEvent?
+    let updater = Updater()
+    var pageReady = false
     let width: CGFloat = 340
 
     var onTop: Bool {
@@ -79,6 +81,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return e
         }
         if selfTest { DispatchQueue.main.asyncAfter(deadline: .now() + 20) { print("SELFTEST TIMEOUT"); exit(1) } }
+        // 새 버전 확인: 실행할 때 + 6시간마다 (점검·캡처 모드에서는 안 함)
+        let quiet = selfTest || CommandLine.arguments.contains("--snapshot")
+        if !quiet && appVersion != "dev" {
+            updater.onChange = { [weak self] in self?.pushUpdateState() }
+            updater.start()
+        }
+        // --update-now: 테스트용. 새 버전이 있으면 바로 설치
+        if CommandLine.arguments.contains("--update-now") {
+            updater.check { _ in
+                print("UPDATE available=\(self.updater.available?.version ?? "none") current=\(appVersion)")
+                self.updater.install { print("UPDATE failed: \($0)"); exit(1) }
+            }
+        }
+    }
+
+    // 위젯 맨 위 [업데이트] 띠
+    func pushUpdateState(_ state: String = "") {
+        guard pageReady else { return }
+        let v = updater.available.map { "'\($0.version)'" } ?? "null"
+        web.evaluateJavaScript("setUpdate(\(v), '\(state)')")
+    }
+
+    func startUpdate() {
+        guard updater.available != nil else { return }
+        pushUpdateState("busy")
+        updater.install { [weak self] msg in
+            self?.pushUpdateState("fail")
+            let a = NSAlert()
+            a.messageText = L("업데이트하지 못했어요", "Update failed")
+            a.informativeText = msg + "\n\n" + L("터미널에서 설치 명령을 다시 실행하거나 Releases 에서 받아 주세요.", "Re-run the install command or download it from Releases.")
+            a.addButton(withTitle: L("Releases 열기", "Open Releases")); a.addButton(withTitle: L("닫기", "Close"))
+            NSApp.activate(ignoringOtherApps: true)
+            if a.runModal() == .alertFirstButtonReturn { self?.openReleases() }
+        }
     }
 
     // Finder 에서 앱을 다시 열면 위젯을 보여 줌
@@ -195,7 +231,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                NSEvent.pressedMouseButtons & 1 == 1 {
                 panel.performDrag(with: e)
             }
+        case "update":
+            startUpdate()
         case "ready":
+            pageReady = true
+            pushUpdateState()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.panel.invalidateShadow() }
             if selfTest { runSelfTest() }
             if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
@@ -239,7 +279,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         menu.addItem(.separator())
         add(L("로그인 시 자동 실행", "Open at Login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         add(L("데이터 폴더 열기", "Show Data Folder"), #selector(openDataFolder))
-        if !repoURL.isEmpty { add(L("업데이트 확인…", "Check for Updates…"), #selector(openReleases)) }
+        if let r = updater.available {
+            add(L("업데이트 설치 (v\(r.version))", "Install Update (v\(r.version))"), #selector(startUpdateAction))
+        } else if !repoURL.isEmpty {
+            add(L("업데이트 확인…", "Check for Updates…"), #selector(checkUpdatesAction))
+        }
         menu.addItem(.separator())
         let v = NSMenuItem(title: "TodoWidget \(appVersion)", action: nil, keyEquivalent: ""); v.isEnabled = false
         menu.addItem(v)
@@ -264,6 +308,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     @objc func openDataFolder() { NSWorkspace.shared.activateFileViewerSelecting([store.url]) }
     @objc func openReleases() { if let u = URL(string: repoURL + "/releases/latest") { NSWorkspace.shared.open(u) } }
+    @objc func startUpdateAction() { startUpdate() }
+    @objc func checkUpdatesAction() {
+        updater.check { [weak self] r in
+            guard let self else { return }
+            if self.updater.available != nil { self.showPanel(); return }   // 위젯에 [업데이트] 띠가 뜸
+            let a = NSAlert()
+            a.messageText = r == nil ? L("업데이트를 확인하지 못했어요", "Couldn't check for updates")
+                                     : L("최신 버전이에요 (\(appVersion))", "You're up to date (\(appVersion))")
+            NSApp.activate(ignoringOtherApps: true); a.runModal()
+        }
+    }
     @objc func quit() { NSApp.terminate(nil) }
 
     // MARK: 자체 점검 (--selftest): 빌드 후 실제 앱에서 저장·화면이 동작하는지 확인
